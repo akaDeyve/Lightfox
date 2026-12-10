@@ -30,7 +30,7 @@ const options = {
   outdir: 'dist',
   bundle: true,
   format: 'iife',
-  target: 'firefox115',
+  target: 'firefox142',
   minify: true,
   logLevel: 'info',
 };

@@ -8,6 +8,34 @@ Versioning: [Semantic Versioning](https://semver.org/).
 
 Nothing yet.
 
+## [0.1.1] - 2026-12-10
+
+Prepared for publishing on addons.mozilla.org.
+
+### Changed
+
+- **Add-on ID** is now `lightfox@akadeyve.github.io` (was the placeholder `lightfox@example.org`).
+- Repository renamed to `akaDeyve/lightfox` (was `light-fox`); part of the -fox family next
+  to Pickfox and Loremfox.
+- `npm run check` = typecheck + build + `web-ext lint`.
+- **Minimum Firefox version is now 142** (was 115): the first version that supports
+  `data_collection_permissions` on desktop and Android, so AMO validates without warnings.
+- License holder is now akaDeyve.
+
+### Added
+
+- `data_collection_permissions: none`, `homepage_url` and `author` in the manifest.
+- `npm run package` (clean build → `web-ext-artifacts/lightfox-<version>.zip`, so no stale
+  files from older builds end up in the package), `npm run source` (source archive for AMO)
+  and `npm run release` (check + both).
+- `store/`: AMO listing texts (EN/DE) and notes for reviewers (build steps, third-party code,
+  permissions).
+
+### Removed
+
+- `npm test`, the `tests/` references and the `jsdom` dev dependency (the tests were deleted).
+- `npm run sign` (publishing goes through the AMO upload, see README).
+
 ## [0.1.0] - 2026-11-05 · Early Alpha
 
 First release: a Firefox MV3 extension with Lighthouse-style audits, native to Firefox.

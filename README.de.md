@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <img alt="Version 0.1.0 early alpha" src="https://img.shields.io/badge/version-0.1.0--early--alpha-orange">
-  <img alt="Firefox 115+" src="https://img.shields.io/badge/Firefox-115%2B-FF7139?logo=firefoxbrowser&logoColor=white">
+  <img alt="Version 0.1.1 early alpha" src="https://img.shields.io/badge/version-0.1.1--early--alpha-orange">
+  <img alt="Firefox 142+" src="https://img.shields.io/badge/Firefox-142%2B-FF7139?logo=firefoxbrowser&logoColor=white">
   <img alt="Manifest V3" src="https://img.shields.io/badge/manifest-v3-blue">
   <img alt="Sprachen: Englisch, Deutsch" src="https://img.shields.io/badge/i18n-EN%20%7C%20DE-informational">
   <a href="LICENSE"><img alt="Lizenz: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
@@ -34,6 +34,15 @@ Oberfläche auf **Englisch und Deutsch** (EN/DE-Schalter im Popup, die Wahl wird
 > **Early Alpha:** Der Kern funktioniert; Sonderfälle werden bewusst kaum behandelt. Erwarte
 > Bugs und raue Kanten, und erwarte Änderungen. Siehe [TODO](#todo).
 
+**Datenschutz:** keine Datenerhebung, keine eigenen Netzwerkanfragen. Skripte werden nur
+injiziert, wenn du ein Audit startest; einziger Netzwerkverkehr ist das von dir ausgelöste
+Neuladen der Seite.
+
+Teil der **-fox**-Familie kleiner Firefox-Entwicklerwerkzeuge:
+**Lightfox** (Seiten-Audits) ·
+[Pickfox](https://github.com/akaDeyve/pickfox) (DOM-Kontext für LLMs) ·
+[Loremfox](https://github.com/akaDeyve/loremfox) (Lorem Ipsum & Testdaten).
+
 ## Schnellstart
 
 ```bash
@@ -48,9 +57,9 @@ Oder manuell laden: `about:debugging` → **Dieser Firefox** → **Temporäres A
 | Befehl | Beschreibung |
 | --- | --- |
 | `npm run dev` | Build im Watch-Modus |
-| `npm test` | Build + Content-Pipeline-Test + End-to-End-Simulation (jsdom) |
-| `npm run check` | Typecheck + Tests + `web-ext lint` |
+| `npm run check` | Typecheck + Build + `web-ext lint` |
 | `npm run icons` | PNG-Icons aus `public/icons/icon.svg` neu erzeugen |
+| `npm run release` | Prüfen, dann AMO-Paket und Quellcode-Archiv bauen (siehe [Veröffentlichen](#veröffentlichen-auf-addonsmozillaorg)) |
 
 ## Aufbau
 
@@ -84,7 +93,7 @@ src/
   shared/       types.ts · i18n.ts (EN/DE-Texte) · format.ts (Intl)
 public/         manifest.json · _locales/ · popup.html/css · icons/
 scripts/        build.mjs (esbuild → 3 IIFE-Bundles + axe.min.js) · build-icons.mjs
-tests/          content-smoke.mjs · e2e-sim.mjs (echte dist/-Bundles in jsdom)
+store/          AMO-Listing-Texte (EN/DE) · Hinweise für AMO-Reviewer
 ```
 
 Regel: `content/` und `popup/` importieren nur aus `shared/`.
@@ -156,6 +165,22 @@ flowchart LR
 
 Etappe 1 zuerst; 2, 4 und 5 sind unabhängig; die Bewertung folgt ihren Messungen. Ein Abschnitt
 = ein Commit mit [CHANGELOG](CHANGELOG.md)-Eintrag.
+
+## Veröffentlichen auf addons.mozilla.org
+
+```bash
+npm ci
+npm run release    # Typecheck + Build + Lint → web-ext-artifacts/lightfox-<version>.zip
+                   #                          + web-ext-artifacts/lightfox-source.zip
+```
+
+Die Bundles sind minifiziert, deshalb verlangt AMO zusätzlich den Quellcode: `lightfox-<version>.zip`
+als Add-on hochladen, `lightfox-source.zip` (ein `git archive` von `HEAD`, also vorher committen)
+als Quellcode. Listing-Texte und Hinweise für Reviewer liegen in [`store/`](store/).
+
+`web-ext lint` meldet `DANGEROUS_EVAL`-Warnungen für `axe.min.js`: Das ist der unveränderte
+axe-core-Build (Template-Compiler für eigene Locales, den Lightfox nicht nutzt). Die
+Reviewer-Hinweise erklären das.
 
 ## Quellen
 
