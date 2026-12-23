@@ -4,205 +4,51 @@
 
 <h1 align="center">Lightfox</h1>
 
-<p align="center">
-  <b>Lighthouse-style audits, native to Firefox.</b><br>
-  Performance · Accessibility · Best Practices
-</p>
-
-<p align="center">
-  <img alt="Version 0.1.1 early alpha" src="https://img.shields.io/badge/version-0.1.1--early--alpha-orange">
-  <img alt="Firefox 142+" src="https://img.shields.io/badge/Firefox-142%2B-FF7139?logo=firefoxbrowser&logoColor=white">
-  <img alt="Manifest V3" src="https://img.shields.io/badge/manifest-v3-blue">
-  <img alt="Languages: English, German" src="https://img.shields.io/badge/i18n-EN%20%7C%20DE-informational">
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
-</p>
-
 <p align="center"><b>English</b> · <a href="README.de.md">Deutsch</a></p>
 
+## Tech stack
+
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Firefox 142+](https://img.shields.io/badge/Firefox-142%2B-FF7139?logo=firefoxbrowser&logoColor=white)
+![Manifest V3](https://img.shields.io/badge/manifest-v3-blue)
+![esbuild](https://img.shields.io/badge/esbuild-FFCF00?logo=esbuild&logoColor=black)
+![axe-core](https://img.shields.io/badge/axe--core-4-663399)
+![web-vitals](https://img.shields.io/badge/web--vitals-6-0CCE6B)
+
+## Version
+
+**0.1.1** (early alpha) · [Changelog](CHANGELOG.md)
+
+## Description
+
+Lighthouse-style audits, native to Firefox. One click reloads the page without cache, measures the
+fresh load and shows scores (0–100) for performance, accessibility and best practices, with
+expandable findings and JSON export. The UI is available in English and German.
+
+**Privacy:** no data collection and no network requests besides the page reload.
+
+Build and start: `npm install`, then `npm start` opens Firefox with the extension.
+
+License: [MIT](LICENSE)
+
+## Screenshots
+
 <p align="center">
-  <img src="docs/screenshot.png" width="400" alt="Lightfox popup auditing new.drupal.org: overall 95, performance 92, accessibility 96, best practices 100">
-  <br><sub>Audit of the official <a href="https://new.drupal.org/drupal-cms">Drupal CMS</a> page</sub>
+  <img src="docs/screenshot.png" width="400" alt="Lightfox popup with an audit of new.drupal.org: overall 95">
+  <br><sub>Audit of the Drupal CMS page</sub>
 </p>
 
-Click the toolbar button and Lightfox **reloads the page without cache**, measures that fresh
-load in your real Firefox, and shows a score (0–100) per category plus expandable findings,
-similar to [Google Lighthouse](https://developer.chrome.com/docs/lighthouse/overview), which
-[does not run in Firefox](https://github.com/GoogleChrome/lighthouse#lighthouse).
-UI in **English and German** (EN/DE switch in the popup, choice is remembered).
-
-> **Early alpha:** the core flow works; edge-case handling is deliberately minimal. Expect
-> bugs and rough edges, and expect things to change. See [TODO](#todo).
-
-**Privacy:** no data collection, no network requests of its own. Scripts are injected only
-when you start an audit; the only network traffic is the page reload you asked for.
-
-Part of the **-fox** family of small Firefox developer tools:
-**Lightfox** (page audits) ·
-[Pickfox](https://github.com/akaDeyve/pickfox) (DOM context for LLMs) ·
-[Loremfox](https://github.com/akaDeyve/loremfox) (lorem ipsum & test data).
-
-## Quick start
-
-```bash
-npm install
-npm run build      # → dist/
-npm start          # build + start Firefox with the extension (web-ext)
-```
-
-Or load it manually: `about:debugging` → **This Firefox** → **Load Temporary Add-on** →
-`dist/manifest.json`. After every build click **Reload** there.
-
-| Command | Description |
-| --- | --- |
-| `npm run dev` | Build in watch mode |
-| `npm run check` | Typecheck + build + `web-ext lint` |
-| `npm run icons` | Regenerate PNG icons from `public/icons/icon.svg` |
-| `npm run release` | Check, then build the AMO package and source archive (see [Publishing](#publishing-on-addonsmozillaorg)) |
-
-## How it works
-
-```mermaid
-sequenceDiagram
-    participant P as Popup
-    participant B as Background
-    participant T as Tab (page)
-    P->>B: GET_REPORT (tab, lang)
-    B->>T: reload without cache, wait for load (max. 30 s) + 1 s
-    B->>T: inject content.js + axe.min.js
-    B->>T: executeScript → __lightfox.run()
-    T-->>B: raw data (language-neutral)
-    B->>B: cache measurement (5 min) → score in the requested language
-    B-->>P: report
-```
-
-1. **Measure:** the content script collects raw data only: LCP via
-   [web-vitals](https://github.com/GoogleChrome/web-vitals), Navigation/Resource Timing,
-   [axe-core](https://github.com/dequelabs/axe-core) results and 10 DOM checks. It is
-   injected only for an analysis, never on normal page visits.
-2. **Score:** the background turns the raw data into audits, category scores and texts.
-   Switching the language re-scores the cached measurement, with no second reload.
-3. **Show:** the popup renders score rings and expandable audits; JSON export included.
-
-```text
-src/
-  background/   event page: reload, injection, cache · scoring.ts · audit-config.ts (thresholds, weights)
-  content/      content script: perf.ts · axe-runner.ts · best-practices.ts
-  popup/        popup UI: main.ts (requests, language, export) · render.ts (vanilla TS DOM)
-  shared/       types.ts · i18n.ts (EN/DE texts) · format.ts (Intl)
-public/         manifest.json · _locales/ · popup.html/css · icons/
-scripts/        build.mjs (esbuild → 3 IIFE bundles + axe.min.js) · build-icons.mjs
-store/          AMO listing texts (EN/DE) · notes for AMO reviewers
-```
-
-Rule: `content/` and `popup/` import only from `shared/`.
-
-### Audits & scoring
-
-| Category | What is checked |
-| --- | --- |
-| **Performance** | TTFB (≤ 800 ms good / ≥ 1.8 s poor) · LCP (2.5 s / 4 s) · load time (3 s / 8 s) · transferred bytes (2 MB / 5 MB) · resources (50 / 120) · DOM nodes (1,500 / 4,000) |
-| **Accessibility** | axe-core rules tagged WCAG 2.0–2.2 A/AA + `best-practice`; each violation with impact, elements, WCAG criteria and rule docs |
-| **Best practices** | HTTPS · meta viewport · standards mode · mixed content · charset · obsolete HTML · `rel=noopener` · modern image formats · image aspect ratios · HTTP/2+ |
-
-Metrics score linearly between *good* (1) and *poor* (0). axe violations weigh by impact
-(critical 10 … minor 2) against passed rules (7 each). Overall = performance 40 % ·
-accessibility 40 % · best practices 20 %; *n/a* audits and missing categories don't count.
-
-## Lightfox vs. Google Lighthouse
-
-| | Google Lighthouse | Lightfox |
-| --- | --- | --- |
-| Browser | Chrome / Chromium (DevTools Protocol) | Firefox (WebExtension, Manifest V3) |
-| How to run | DevTools, PageSpeed Insights, CLI, Node API, CI | Toolbar button |
-| Modes | Navigation, timespan, snapshot | Navigation (reload without cache) |
-| Conditions | Simulated throttling (mobile CPU, slow 4G) by default | Your real Firefox, CPU and network (no throttling) |
-| Categories | Performance, Accessibility, Best Practices, SEO | Performance, Accessibility, Best Practices |
-| Performance metrics | FCP, LCP, TBT, CLS, Speed Index | TTFB, LCP, load time, bytes, resource count, DOM size |
-| Performance scoring | Log-normal curves based on real-world data | Linear between *good* and *poor* |
-| Accessibility engine | axe-core | axe-core |
-| Report | HTML, JSON, CSV | Popup, JSON export |
-| Languages | Many | English, German |
-| Status | Stable | Early alpha |
-
-## Contributing
-
-Lightfox is an **early alpha**: everything is still in flux. Contributions and ideas are very
-welcome: bug reports, feature ideas, pull requests, wording and translation improvements (EN/DE),
-measurements from your own pages. Open an issue or pull request.
-
-## TODO
-
-- [ ] **Re-add CLS:** removed for the alpha: Firefox does not implement the
-  [Layout Instability API](https://developer.mozilla.org/docs/Web/API/LayoutShift), so it was
-  always *n/a*. Re-add once supported, or find an approximation.
-- [ ] **Re-add INP:** removed for the alpha: it needs a user interaction, which never happens
-  right after the reload. Options: keep measuring until the popup is reopened, or
-  [Total Blocking Time](https://web.dev/articles/tbt) as a lab proxy.
-
-Re-adding touches `PerfPayload` (`src/shared/types.ts`), `src/content/perf.ts`
-(`onCLS`/`onINP`), `src/background/audit-config.ts` and `src/shared/i18n.ts`.
-
-## Roadmap
-
-Next goal: review and adjust every measurement step by step (detailed plan in the tutorial
-notes, `20 Etappenplan Messlogik.md`).
+## Code structure
 
 ```mermaid
 flowchart LR
-    S1["1 Setup &<br/>environment"] --> S2["2 Performance<br/>metrics"] --> S3["3 Performance<br/>scoring"] --> S4["4 Accessibility"] --> S5["5 Best<br/>practices"] --> S6["6 Overall score<br/>& release"]
+    popup["src/popup/<br/>main.ts · render.ts"] -->|GET_REPORT| bg["src/background/main.ts<br/>reload, injection, cache"]
+    bg --> scoring["scoring.ts<br/>+ audit-config.ts"]
+    bg -->|inject| content["src/content/main.ts"]
+    content --> perf["perf.ts<br/>web-vitals"]
+    content --> axe["axe-runner.ts<br/>axe-core"]
+    content --> bp["best-practices.ts"]
+    shared["src/shared/<br/>types · i18n · format"] -.-> popup
+    shared -.-> bg
+    shared -.-> content
 ```
-
-| | Stage | Focus |
-| --- | --- | --- |
-| 1 | Setup & measurement environment | Baseline reports, test pages; reload, settle time, injection timing |
-| 2 | Performance metrics | TTFB & load time · LCP · bytes, resources, DOM size · **CLS & INP (TODO)** |
-| 3 | Performance scoring | Linear vs. log-normal curve, weights, minimum coverage, FCP |
-| 4 | Accessibility | axe-core rule selection, iframes; impact weights & score |
-| 5 | Best practices | Security (HTTPS, mixed content, noopener) · document checks · images & protocol |
-| 6 | Overall score & release | Category weights, colors; docs, version `0.2.0` |
-
-Stage 1 first; 2, 4 and 5 are independent; scoring follows its measurements. One stage
-section = one commit with a [CHANGELOG](CHANGELOG.md) entry.
-
-## Publishing on addons.mozilla.org
-
-```bash
-npm ci
-npm run release    # typecheck + build + lint → web-ext-artifacts/lightfox-<version>.zip
-                   #                             + web-ext-artifacts/lightfox-source.zip
-```
-
-The bundles are minified, so AMO needs the source code too: upload `lightfox-<version>.zip` as
-the add-on and `lightfox-source.zip` (a `git archive` of `HEAD`, so commit first) as the
-source. Listing texts and the notes for reviewers are in [`store/`](store/).
-
-`web-ext lint` reports `DANGEROUS_EVAL` warnings for `axe.min.js`: that is the unmodified
-axe-core build (template compiler for custom locales, which Lightfox doesn't use). The
-reviewer notes explain this.
-
-## Sources
-
-- **WebExtensions (MDN):** [tabs.reload](https://developer.mozilla.org/docs/Mozilla/Add-ons/WebExtensions/API/tabs/reload) ·
-  [scripting.executeScript](https://developer.mozilla.org/docs/Mozilla/Add-ons/WebExtensions/API/scripting/executeScript) ·
-  [Event pages](https://developer.mozilla.org/docs/Mozilla/Add-ons/WebExtensions/Background_scripts#event_pages) ·
-  [Internationalization](https://developer.mozilla.org/docs/Mozilla/Add-ons/WebExtensions/Internationalization)
-- **Performance:** [Core Web Vitals](https://web.dev/articles/vitals) ·
-  [LCP](https://web.dev/articles/lcp) · [TTFB](https://web.dev/articles/ttfb) ·
-  [DOM size](https://web.dev/articles/dom-size) ·
-  [Navigation Timing](https://developer.mozilla.org/docs/Web/API/PerformanceNavigationTiming) ·
-  [Resource Timing](https://developer.mozilla.org/docs/Web/API/PerformanceResourceTiming) ·
-  [web-vitals](https://github.com/GoogleChrome/web-vitals)
-- **Accessibility:** [axe-core API](https://github.com/dequelabs/axe-core/blob/develop/doc/API.md) ·
-  [rule descriptions](https://github.com/dequelabs/axe-core/blob/develop/doc/rule-descriptions.md) ·
-  [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
-- **Best practices:** [Secure contexts](https://developer.mozilla.org/docs/Web/Security/Secure_Contexts) ·
-  [Mixed content](https://developer.mozilla.org/docs/Web/Security/Mixed_content) ·
-  [Viewport meta](https://developer.mozilla.org/docs/Web/HTML/Viewport_meta_tag) ·
-  [Image formats](https://web.dev/articles/image-formats) ·
-  [nextHopProtocol](https://developer.mozilla.org/docs/Web/API/PerformanceResourceTiming/nextHopProtocol)
-- **Lighthouse (role model):** [scoring](https://developer.chrome.com/docs/lighthouse/performance/performance-scoring) ·
-  [user flows](https://github.com/GoogleChrome/lighthouse/blob/main/docs/user-flows.md)
-- **Design & tooling:** [Firefox design tokens](https://searchfox.org/mozilla-central/source/toolkit/themes/shared/design-system/dist/tokens-shared.css) ·
-  [esbuild](https://esbuild.github.io/) · [web-ext](https://extensionworkshop.com/documentation/develop/getting-started-with-web-ext/)
-
-Changes: [CHANGELOG.md](CHANGELOG.md) · License: [MIT](LICENSE)
