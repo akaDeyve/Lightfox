@@ -27,8 +27,6 @@ mit aufklappbaren Befunden und JSON-Export. Die Oberfläche gibt es auf Deutsch 
 
 **Datenschutz:** keine Datenerhebung und keine Netzwerkanfragen außer dem Neuladen der Seite.
 
-Bauen und starten: `npm install`, danach öffnet `npm start` Firefox mit der Extension.
-
 Lizenz: [MIT](LICENSE)
 
 ## Screenshots
@@ -37,6 +35,33 @@ Lizenz: [MIT](LICENSE)
   <img src="docs/screenshot.png" width="400" alt="Lightfox-Popup mit einem Audit von new.drupal.org: Gesamt 95">
   <br><sub>Audit der Drupal-CMS-Seite (englische Ansicht)</sub>
 </p>
+
+## Schnellstart
+
+```bash
+npm install
+npm start          # bauen + Firefox mit der Extension starten
+```
+
+Oder nach `npm run build` manuell laden: `about:debugging` → **Dieser Firefox** → **Temporäres Add-on laden** →
+`dist/manifest.json`. Nach jedem Build dort auf **Neu laden** klicken.
+
+| Befehl | Beschreibung |
+| --- | --- |
+| `npm run dev` | Build im Watch-Modus |
+| `npm run check` | Typecheck + Build + `web-ext lint` |
+| `npm run icons` | PNG-Icons aus `public/icons/icon.svg` neu erzeugen |
+| `npm run release` | Prüfen, dann AMO-Paket und Quellcode-Archiv bauen |
+
+## Benutzung
+
+1. Öffne die Seite, die du prüfen willst, und klick auf den **Lightfox**-Button in der Toolbar.
+2. Warte das Neuladen ab (max. 30 s), lies die Scores und klapp Audits für Details auf.
+
+## Optionen
+
+- **Sprache:** im Popup zwischen EN und DE umschalten, ohne erneutes Neuladen.
+- **Export:** den Report als JSON speichern.
 
 ## Codestruktur
 
